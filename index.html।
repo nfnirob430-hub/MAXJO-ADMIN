@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAXJO ADMIN</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080d19;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:20px;text-align:center;
+ background:#111d35;
+ border-bottom:2px solid #168cff;
+}
+header h2{margin:0;color:#36baff}
+.container{padding:18px;max-width:700px;margin:auto}
+.card{
+ background:#14213a;padding:18px;
+ border-radius:14px;margin:15px 0;
+ border:1px solid #263f67;
+}
+input{
+ width:100%;padding:14px;margin:8px 0;
+ border:1px solid #31547e;
+ border-radius:9px;background:#0b1426;
+ color:white;font-size:15px;
+}
+button{
+ width:100%;padding:13px;margin-top:10px;
+ border:0;border-radius:9px;
+ background:linear-gradient(90deg,#087cff,#20c9ff);
+ color:white;font-weight:bold;font-size:16px;
+}
+.stats{
+ display:grid;grid-template-columns:1fr 1fr;
+ gap:12px;
+}
+.stat{
+ background:#172c4b;padding:18px;
+ border-radius:12px;text-align:center;
+}
+.stat h2{color:#36baff;margin:5px}
+.small{color:#9fb4d1;font-size:13px}
+#dashboard{display:none}
+</style>
+</head>
+<body>
+
+<header>
+<h2>MAXJO TOPUP</h2>
+<p>ADMIN CONTROL PANEL</p>
+</header>
+
+<div class="container">
+
+<div class="card" id="login">
+<h2>🔐 Admin Login</h2>
+<p class="small">Authorized Admin Only</p>
+<input type="email" id="email" placeholder="Admin Gmail">
+<input type="password" id="password" placeholder="Admin Password">
+<button onclick="loginAdmin()">LOGIN</button>
+<p id="error" style="color:#ff7777"></p>
+</div>
+
+<div id="dashboard">
+<div class="card">
+<h2>Welcome Admin 👑</h2>
+<p class="small">MAXJO ADMIN DASHBOARD</p>
+</div>
+
+<div class="stats">
+<div class="stat">
+<p>Total Orders</p><h2>0</h2>
+</div>
+<div class="stat">
+<p>Pending</p><h2>0</h2>
+</div>
+<div class="stat">
+<p>Approved</p><h2>0</h2>
+</div>
+<div class="stat">
+<p>Rejected</p><h2>0</h2>
+</div>
+</div>
+
+<div class="card">
+<h3>📦 Order Management</h3>
+<p class="small">Firebase connection required to load real orders.</p>
+</div>
+
+<div class="card">
+<h3>💰 Payment Management</h3>
+<p class="small">Payment records will appear after secure backend setup.</p>
+</div>
+
+<button onclick="logoutAdmin()">LOGOUT</button>
+</div>
+</div>
+
+<script>
+const ADMIN_EMAIL = "nfnirob430@gmail.com";
+
+function loginAdmin(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ document.getElementById("error").textContent =
+ "Firebase Authentication setup is required. Login is not enabled yet.";
+}
+
+function logoutAdmin(){
+ document.getElementById("dashboard").style.display="none";
+ document.getElementById("login").style.display="block";
+}
+</script>
+
+</body>
+</html>
