@@ -1,4 +1,357 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAXJO ADMIN PANEL</title>
 
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#090d18;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#111b30;
+ padding:18px;
+ text-align:center;
+ border-bottom:1px solid #263958;
+}
+header h2{margin:0;color:#38bdf8}
+.container{max-width:1100px;margin:auto;padding:15px}
+button,select{
+ padding:10px 14px;
+ border:0;
+ border-radius:7px;
+ cursor:pointer;
+ font-weight:bold;
+}
+button{background:#0284c7;color:white}
+button:disabled{opacity:.5}
+.logout{background:#dc2626}
+.loginbox{
+ max-width:400px;
+ margin:70px auto;
+ background:#111b30;
+ padding:25px;
+ border-radius:12px;
+ text-align:center;
+}
+.loginbox button{width:100%;margin-top:15px}
+#dashboard{display:none}
+.stats{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:12px;
+ margin:18px 0;
+}
+.stat{
+ background:#14213a;
+ padding:18px;
+ border-radius:10px;
+ text-align:center;
+}
+.stat h2{color:#38bdf8;margin:8px 0}
+.section{
+ background:#111b30;
+ padding:15px;
+ margin:18px 0;
+ border-radius:12px;
+ overflow:hidden;
+}
+.section h3{color:#38bdf8;margin-top:0}
+.item{
+ background:#192943;
+ padding:14px;
+ border-radius:9px;
+ margin:12px 0;
+ overflow-wrap:anywhere;
+}
+.item p{margin:7px 0;font-size:14px}
+.item select{background:#e2e8f0;color:#111;margin-top:10px}
+.item button{margin:8px 5px 0 0}
+.status{color:#facc15;font-weight:bold}
+.empty{color:#94a3b8;text-align:center;padding:15px}
+#message{color:#facc15;text-align:center}
+@media(max-width:550px){
+ .stats{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h2>MAXJO ADMIN PANEL</h2>
+ <p>Topup Management System</p>
+</header>
+
+<div class="container">
+
+<div id="loginBox" class="loginbox">
+ <h2>Admin Login</h2>
+ <p>Google Account দিয়ে Login করুন</p>
+ <button id="loginBtn" onclick="adminLogin()">Login with Google</button>
+ <p id="loginError"></p>
+</div>
+
+<div id="dashboard">
+
+ <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+  <h2>Dashboard</h2>
+  <button class="logout" onclick="adminLogout()">Logout</button>
+ </div>
+
+ <p id="adminEmail"></p>
+ <p id="message"></p>
+
+ <div class="stats">
+  <div class="stat">
+   <p>Total Orders</p>
+   <h2 id="totalOrders">0</h2>
+  </div>
+  <div class="stat">
+   <p>Pending Orders</p>
+   <h2 id="pendingOrders">0</h2>
+  </div>
+  <div class="stat">
+   <p>Completed Orders</p>
+   <h2 id="completedOrders">0</h2>
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>All Orders</h3>
+  <div id="ordersList"><p class="empty">Loading Orders...</p></div>
+ </div>
+
+ <div class="section">
+  <h3>Add Money Requests</h3>
+  <div id="moneyList"><p class="empty">Loading Requests...</p></div>
+ </div>
+
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+ apiKey:"AIzaSyCv71BSVfjFiG3UDB7I4RWbJzl02XUdsYg",
+ authDomain:"maxjo-topup-74296.firebaseapp.com",
+ projectId:"maxjo-topup-74296",
+ storageBucket:"maxjo-topup-74296.firebasestorage.app",
+ messagingSenderId:"535328022266",
+ appId:"1:535328022266:web:5fec9701a85c998e6d7343"
+};
+
+const ADMIN_UID="I6sRDQEmv7g9nidLQXExKlxJeyo2";
+
+firebase.initializeApp(firebaseConfig);
+
+const auth=firebase.auth();
+const db=firebase.firestore();
+const provider=new firebase.auth.GoogleAuthProvider();
+
+let unsubscribeOrders=null;
+let unsubscribeMoney=null;
+
+function showMessage(message){
+ document.getElementById("message").textContent=message;
+}
+
+function adminLogin(){
+ document.getElementById("loginError").textContent="Google Login হচ্ছে...";
+ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+ .then(()=>auth.signInWithRedirect(provider))
+ .catch(error=>{
+  document.getElementById("loginError").textContent=
+   error.code+" : "+error.message;
+ });
+}
+
+function adminLogout(){
+ auth.signOut().catch(error=>alert(error.message));
+}
+
+auth.getRedirectResult().catch(error=>{
+ document.getElementById("loginError").textContent=
+  error.code+" : "+error.message;
+});
+
+auth.onAuthStateChanged(user=>{
+ if(user){
+  if(user.uid!==ADMIN_UID){
+   alert("আপনার Admin Access নেই!");
+   auth.signOut();
+   return;
+  }
+
+  document.getElementById("loginBox").style.display="none";
+  document.getElementById("dashboard").style.display="block";
+  document.getElementById("adminEmail").textContent=
+   "Admin: "+(user.email||"");
+  showMessage("Admin Login Successful");
+  loadOrders();
+  loadMoneyRequests();
+
+ }else{
+  stopListeners();
+  document.getElementById("loginBox").style.display="block";
+  document.getElementById("dashboard").style.display="none";
+ }
+});
+
+function stopListeners(){
+ if(unsubscribeOrders){unsubscribeOrders();unsubscribeOrders=null}
+ if(unsubscribeMoney){unsubscribeMoney();unsubscribeMoney=null}
+}
+
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,char=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[char]));
+}
+
+function dateText(value){
+ if(!value)return "N/A";
+ try{
+  const date=value.toDate?value.toDate():new Date(value);
+  return isNaN(date.getTime())?"N/A":date.toLocaleString("bn-BD");
+ }catch(e){return "N/A"}
+}
+
+function loadOrders(){
+ unsubscribeOrders=db.collection("Oders")
+ .onSnapshot(snapshot=>{
+  const list=document.getElementById("ordersList");
+  list.innerHTML="";
+
+  let pending=0,completed=0;
+  document.getElementById("totalOrders").textContent=snapshot.size;
+
+  if(snapshot.empty){
+   list.innerHTML='<p class="empty">কোনো Order পাওয়া যায়নি</p>';
+  }
+
+  snapshot.forEach(doc=>{
+   const d=doc.data();
+   const status=d.status||"Pending";
+   if(status==="Pending")pending++;
+   if(status==="Completed")completed++;
+
+   const div=document.createElement("div");
+   div.className="item";
+   div.innerHTML=`
+    <p><b>Order ID:</b> ${safe(doc.id)}</p>
+    <p><b>Email:</b> ${safe(d.email)}</p>
+    <p><b>Package:</b> ${safe(d.package)}</p>
+    <p><b>Player UID:</b> ${safe(d.Uid)}</p>
+    <p><b>Price:</b> ${safe(d.price)} ৳</p>
+    <p><b>Payment:</b> ${safe(d.paymentMethod)}</p>
+    <p><b>Sender Number:</b> ${safe(d.senderNumber)}</p>
+    <p><b>Transaction ID:</b> ${safe(d.transactionId)}</p>
+    <p><b>Date:</b> ${safe(dateText(d.createdAt))}</p>
+    <p class="status">Status: ${safe(status)}</p>
+    <select class="orderStatus">
+     <option value="Pending">Pending</option>
+     <option value="Processing">Processing</option>
+     <option value="Completed">Completed</option>
+     <option value="Rejected">Rejected</option>
+    </select>
+    <button class="updateBtn">Update Status</button>
+   `;
+
+   const select=div.querySelector(".orderStatus");
+   select.value=["Pending","Processing","Completed","Rejected"].includes(status)
+    ?status:"Pending";
+
+   div.querySelector(".updateBtn").onclick=async()=>{
+    const newStatus=select.value;
+    if(!confirm("Order Status "+newStatus+" করতে চান?"))return;
+
+    try{
+     await db.collection("Oders").doc(doc.id).update({
+      status:newStatus
+     });
+     showMessage("Order Status Updated: "+newStatus);
+    }catch(error){
+     alert("Update Error: "+error.message);
+    }
+   };
+
+   list.appendChild(div);
+  });
+
+  document.getElementById("pendingOrders").textContent=pending;
+  document.getElementById("completedOrders").textContent=completed;
+
+ },error=>{
+  document.getElementById("ordersList").textContent=
+   "Orders Error: "+error.message;
+ });
+}
+
+function loadMoneyRequests(){
+ unsubscribeMoney=db.collection("addMoneyrequests")
+ .onSnapshot(snapshot=>{
+  const list=document.getElementById("moneyList");
+  list.innerHTML="";
+
+  if(snapshot.empty){
+   list.innerHTML='<p class="empty">কোনো Request পাওয়া যায়নি</p>';
+  }
+
+  snapshot.forEach(doc=>{
+   const d=doc.data();
+   const status=d.status||"Pending";
+
+   const div=document.createElement("div");
+   div.className="item";
+   div.innerHTML=`
+    <p><b>Request ID:</b> ${safe(doc.id)}</p>
+    <p><b>Email:</b> ${safe(d.email)}</p>
+    <p><b>Amount:</b> ${safe(d.amount)} ৳</p>
+    <p><b>Payment:</b> ${safe(d.paymentMethod)}</p>
+    <p><b>Sender Number:</b> ${safe(d.senderNumber)}</p>
+    <p><b>Transaction ID:</b> ${safe(d.transactionId)}</p>
+    <p><b>Date:</b> ${safe(dateText(d.createdAt))}</p>
+    <p class="status">Status: ${safe(status)}</p>
+    <select class="moneyStatus">
+     <option value="Pending">Pending</option>
+     <option value="Approved">Approved</option>
+     <option value="Rejected">Rejected</option>
+    </select>
+    <button class="updateBtn">Update Status</button>
+   `;
+
+   const select=div.querySelector(".moneyStatus");
+   select.value=["Pending","Approved","Rejected"].includes(status)
+    ?status:"Pending";
+
+   div.querySelector(".updateBtn").onclick=async()=>{
+    const newStatus=select.value;
+    if(!confirm("Request Status "+newStatus+" করতে চান?"))return;
+
+    try{
+     await db.collection("addMoneyrequests").doc(doc.id).update({
+      status:newStatus
+     });
+     showMessage("Request Status Updated: "+newStatus);
+    }catch(error){
+     alert("Update Error: "+error.message);
+    }
+   };
+
+   list.appendChild(div);
+  });
+
+ },error=>{
+  
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -29,3 +382,10 @@ service cloud.firestore {
     }
   }
 }
+   "Request Error: "+error.message;
+ });
+}
+</script>
+
+</body>
+</html>
