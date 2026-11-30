@@ -1,155 +1,31 @@
 
-<!DOCTYPE html>
-<html lang="bn">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MAXJO ADMIN</title>
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
 
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#080d19;color:white;
- font-family:Arial,sans-serif;
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid == "I6sRDQEmv7g9nidLQXExKlxJeyo2";
+    }
+
+    match /Oders/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.authUid == request.auth.uid;
+      allow read: if isAdmin()
+        || (request.auth != null
+        && resource.data.authUid == request.auth.uid);
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /addMoneyrequests/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.authUid == request.auth.uid;
+      allow read: if isAdmin()
+        || (request.auth != null
+        && resource.data.authUid == request.auth.uid);
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
 }
-header{
- padding:20px;text-align:center;
- background:#111d35;
- border-bottom:2px solid #168cff;
-}
-header h2{margin:0;color:#36baff}
-.container{padding:18px;max-width:700px;margin:auto}
-.card{
- background:#14213a;padding:18px;
- border-radius:14px;margin:15px 0;
- border:1px solid #263f67;
-}
-button{
- width:100%;padding:14px;margin-top:10px;
- border:0;border-radius:9px;
- background:linear-gradient(90deg,#087cff,#20c9ff);
- color:white;font-weight:bold;font-size:16px;
-}
-.stats{
- display:grid;grid-template-columns:1fr 1fr;
- gap:12px;
-}
-.stat{
- background:#172c4b;padding:18px;
- border-radius:12px;text-align:center;
-}
-.stat h2{color:#36baff;margin:5px}
-.small{color:#9fb4d1;font-size:13px}
-#dashboard{display:none}
-#error{color:#ff7777}
-</style>
-</head>
-
-<body>
-<header>
-<h2>MAXJO TOPUP</h2>
-<p>ADMIN CONTROL PANEL</p>
-</header>
-
-<div class="container">
-
-<div class="card" id="login">
-<h2>🔐 Admin Login</h2>
-<p class="small">Authorized Admin Only</p>
-<button onclick="loginAdmin()">LOGIN WITH GOOGLE</button>
-<p id="error"></p>
-</div>
-
-<div id="dashboard">
-
-<div class="card">
-<h2>Welcome Admin 👑</h2>
-<p class="small" id="adminEmail"></p>
-<p class="small">MAXJO ADMIN DASHBOARD</p>
-</div>
-
-<div class="stats">
-<div class="stat">
-<p>Total Orders</p><h2>0</h2>
-</div>
-<div class="stat">
-<p>Pending</p><h2>0</h2>
-</div>
-<div class="stat">
-<p>Approved</p><h2>0</h2>
-</div>
-<div class="stat">
-<p>Rejected</p><h2>0</h2>
-</div>
-</div>
-
-<div class="card">
-<h3>📦 Order Management</h3>
-<p class="small">Database connection is required for real orders.</p>
-</div>
-
-<div class="card">
-<h3>💰 Payment Management</h3>
-<p class="small">Secure backend setup is required for real payments.</p>
-</div>
-
-<button onclick="logoutAdmin()">LOGOUT</button>
-</div>
-</div>
-
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-
-<script>
-const firebaseConfig = {
- apiKey: "AIzaSyCv71BSVfjFiG3UDB7I4RWbJzl02XUdsYg",
- authDomain: "maxjo-topup-74296.firebaseapp.com",
- databaseURL: "https://maxjo-topup-74296-default-rtdb.asia-southeast1.firebasedatabase.app",
- projectId: "maxjo-topup-74296",
- storageBucket: "maxjo-topup-74296.firebasestorage.app",
- messagingSenderId: "535328022266",
- appId: "1:535328022266:web:84a786b14e6c5caa6d7343",
- measurementId: "G-D455D53NM8"
-};
-
-firebase.initializeApp(firebaseConfig);
-
-const auth = firebase.auth();
-const provider = new firebase.auth.GoogleAuthProvider();
-
-const ADMIN_UID = "I6sRDQEmv7g9nidLQXExKlxJeyo2";
-
-function loginAdmin(){
- document.getElementById("error").textContent = "Logging in...";
-
- auth.signInWithPopup(provider)
- .catch(error => {
-   document.getElementById("error").textContent =
-   "Login error: " + error.message;
- });
-}
-
-auth.onAuthStateChanged(user => {
- if(user && user.uid === ADMIN_UID){
-   document.getElementById("login").style.display="none";
-   document.getElementById("dashboard").style.display="block";
-   document.getElementById("adminEmail").textContent=user.email;
- }else{
-   document.getElementById("dashboard").style.display="none";
-   document.getElementById("login").style.display="block";
-
-   if(user){
-     document.getElementById("error").textContent =
-     "Access denied: This account is not Admin.";
-     auth.signOut();
-   }
- }
-});
-
-function logoutAdmin(){
- auth.signOut();
-}
-</script>
-
-</body>
-</html>
