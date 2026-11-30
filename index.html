@@ -1,10 +1,11 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MAXJO ADMIN</title>
+
 <style>
 *{box-sizing:border-box}
 body{
@@ -23,14 +24,8 @@ header h2{margin:0;color:#36baff}
  border-radius:14px;margin:15px 0;
  border:1px solid #263f67;
 }
-input{
- width:100%;padding:14px;margin:8px 0;
- border:1px solid #31547e;
- border-radius:9px;background:#0b1426;
- color:white;font-size:15px;
-}
 button{
- width:100%;padding:13px;margin-top:10px;
+ width:100%;padding:14px;margin-top:10px;
  border:0;border-radius:9px;
  background:linear-gradient(90deg,#087cff,#20c9ff);
  color:white;font-weight:bold;font-size:16px;
@@ -46,10 +41,11 @@ button{
 .stat h2{color:#36baff;margin:5px}
 .small{color:#9fb4d1;font-size:13px}
 #dashboard{display:none}
+#error{color:#ff7777}
 </style>
 </head>
-<body>
 
+<body>
 <header>
 <h2>MAXJO TOPUP</h2>
 <p>ADMIN CONTROL PANEL</p>
@@ -60,15 +56,15 @@ button{
 <div class="card" id="login">
 <h2>🔐 Admin Login</h2>
 <p class="small">Authorized Admin Only</p>
-<input type="email" id="email" placeholder="Admin Gmail">
-<input type="password" id="password" placeholder="Admin Password">
-<button onclick="loginAdmin()">LOGIN</button>
-<p id="error" style="color:#ff7777"></p>
+<button onclick="loginAdmin()">LOGIN WITH GOOGLE</button>
+<p id="error"></p>
 </div>
 
 <div id="dashboard">
+
 <div class="card">
 <h2>Welcome Admin 👑</h2>
+<p class="small" id="adminEmail"></p>
 <p class="small">MAXJO ADMIN DASHBOARD</p>
 </div>
 
@@ -89,32 +85,69 @@ button{
 
 <div class="card">
 <h3>📦 Order Management</h3>
-<p class="small">Firebase connection required to load real orders.</p>
+<p class="small">Database connection is required for real orders.</p>
 </div>
 
 <div class="card">
 <h3>💰 Payment Management</h3>
-<p class="small">Payment records will appear after secure backend setup.</p>
+<p class="small">Secure backend setup is required for real payments.</p>
 </div>
 
 <button onclick="logoutAdmin()">LOGOUT</button>
 </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
 <script>
-const ADMIN_EMAIL = "nfnirob430@gmail.com";
+const firebaseConfig = {
+ apiKey: "AIzaSyCv71BSVfjFiG3UDB7I4RWbJzl02XUdsYg",
+ authDomain: "maxjo-topup-74296.firebaseapp.com",
+ databaseURL: "https://maxjo-topup-74296-default-rtdb.asia-southeast1.firebasedatabase.app",
+ projectId: "maxjo-topup-74296",
+ storageBucket: "maxjo-topup-74296.firebasestorage.app",
+ messagingSenderId: "535328022266",
+ appId: "1:535328022266:web:84a786b14e6c5caa6d7343",
+ measurementId: "G-D455D53NM8"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const provider = new firebase.auth.GoogleAuthProvider();
+
+const ADMIN_UID = "I6sRDQEmv7g9nidLQXExKlxJeyo2";
 
 function loginAdmin(){
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("password").value;
+ document.getElementById("error").textContent = "Logging in...";
 
- document.getElementById("error").textContent =
- "Firebase Authentication setup is required. Login is not enabled yet.";
+ auth.signInWithPopup(provider)
+ .catch(error => {
+   document.getElementById("error").textContent =
+   "Login error: " + error.message;
+ });
 }
 
+auth.onAuthStateChanged(user => {
+ if(user && user.uid === ADMIN_UID){
+   document.getElementById("login").style.display="none";
+   document.getElementById("dashboard").style.display="block";
+   document.getElementById("adminEmail").textContent=user.email;
+ }else{
+   document.getElementById("dashboard").style.display="none";
+   document.getElementById("login").style.display="block";
+
+   if(user){
+     document.getElementById("error").textContent =
+     "Access denied: This account is not Admin.";
+     auth.signOut();
+   }
+ }
+});
+
 function logoutAdmin(){
- document.getElementById("dashboard").style.display="none";
- document.getElementById("login").style.display="block";
+ auth.signOut();
 }
 </script>
 
